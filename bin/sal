@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+const fs = require('fs');
+const path = require('path');
+const SAL = require('../src/index.js');
+
+const C = {
+  reset: "[0m", bold: "[1m", gray: "[90m",
+  red: "[31m", green: "[32m", yellow: "[33m",
+  blue: "[34m", cyan: "[36m", white: "[37m",
+  magenta: "[35m", redBright: "[91m"
+};
+const _ = (t, c) => c + t + C.reset;
+
+const args = process.argv.slice(2);
+const cmd = args[0];
+
+function logo() {
+  console.log(_(`
+   ███████╗ █████╗ ██╗     
+   ██╔════╝██╔══██╗██║     
+   ███████╗███████║██║     
+   ╚════██║██╔══██║██║     
+   ███████║██║  ██║███████╗
+   ╚══════╝╚═╝  ╚═╝╚══════╝
+   Sovereign Application Language v1.0.0
+  `, C.cyan));
+}
+
+function help() {
+  logo();
+  console.log(_('الاستخدام: sal <command> [options]', C.yellow));
+  console.log('');
+  console.log(_('الأوامر:', C.green));
+  console.log('  sal init [name]     إنشاء مشروع جديد');
+  console.log('  sal dev             تشغيل سيرفر التطوير (hot reload)');
+  console.log('  sal build           بناء المشروع إلى موقع جاهز');
+  console.log('  sal run <file>      تشغيل ملف .sal');
+  console.log('  sal ai <prompt>     التحدث مع AI مدمج');
+  console.log('  sal color <file>    عرض الكود ملون');
+  console.log('  sal help            عرض المساعدة');
+  console.log('');
+}
+
+function init() {
+  logo();
+  const name = args[1] || 'sal-project';
+  if (!fs.existsSync(name)) {
+    fs.mkdirSync(name, { recursive: true });
+    fs.mkdirSync(path.join(name, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(name, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(name, 'src', 'main.sal'),
+`// مشروع SAL جديد
+صفحة "الرئيسية" {
+  عنوان "مرحباً بك في SAL 👑"
+
+  عنصر "div" {
+    نص "هذه أول صفحة لك بلغة SAL!"
+    نمط {
+      لون: "#3498db"
+      حجم_الخط: "24px"
+      محاذاة_النص: "center"
+    }
+  }
+
+  زر "اضغط هنا" {
+    عند_النقر = دالة() {
+      تنبيه("أهلاً بك في SAL! 🚀")
+    }
+    نمط {
+      خلفية: "#2ecc71"
+      لون: "white"
+      حشوة: "10px 20px"
+      نصف_قطر_الحدود: "8px"
+      مؤشر: "pointer"
+    }
+  }
+}`);
+    fs.writeFileSync(path.join(name, 'sal.config.json'),
+JSON.stringify({
+  name: name, version: "1.0.0",
+  entry: "src/main.sal", output: "dist", port: 3000,
+  ai: { model: "gpt-3.5-turbo", enabled: false }
+}, null, 2));
+    console.log(_(`✅ تم إنشاء المشروع '${name}' بنجاح!`, C.green));
+    console.log(_(`   cd ${name}`, C.cyan));
+    console.log(_(`   sal dev`, C.cyan));
+  } else {
+    console.log(_(`❌ المجلد '${name}' موجود بالفعل`, C.red));
+  }
+}
+
+function dev() {
+  logo();
+  try {
+    require('../src/server.js').start();
+  } catch(e) {
+    console.log(_('⚠️  خطأ في تشغيل السيرفر: ' + e.message, C.yellow));
+  }
+}
+
+function build() {
+  logo();
+  try {
+    const compiler = new SAL.Compiler();
+    const config = JSON.parse(fs.readFileSync('sal.config.json', 'utf8'));
+    compiler.build(config.entry, config.output);
+    console.log(_('✅ تم البناء بنجاح في ' + config.output, C.green));
+  } catch(e) {
+    console.log(_('❌ خطأ: ' + e.message, C.red));
+  }
+}
+
+function run() {
+  const file = args[1];
+  if (!file || !fs.existsSync(file)) {
+    console.log(_('❌ يرجى تحديد ملف .sal موجود', C.red));
+    return;
+  }
+  const sal = new SAL.Runtime();
+  sal.runFile(file);
+}
+
+function ai() {
+  const prompt = args.slice(1).join(' ');
+  if (!prompt) {
+    console.log(_('💡 الاستخدام: sal ai "اكتب كود SAL لصفحة تسجيل دخول"', C.yellow));
+    return;
+  }
+  try {
+    require('../src/ai.js').chat(prompt);
+  } catch(e) {
+    console.log(_('🤖 SAL AI (وضع بدون API)', C.cyan));
+    console.log(_('لتفعيل AI: ضع api_key في sal.config.json', C.gray));
+  }
+}
+
+function color() {
+  const file = args[1];
+  if (!file || !fs.existsSync(file)) {
+    console.log(_('❌ يرجى تحديد ملف .sal', C.red));
+    return;
+  }
+  const hl = require('../src/highlighter.js');
+  console.log(hl.highlight(fs.readFileSync(file, 'utf8')));
+}
+
+switch (cmd) {
+  case 'init': init(); break;
+  case 'dev': dev(); break;
+  case 'build': build(); break;
+  case 'run': run(); break;
+  case 'ai': ai(); break;
+  case 'color': color(); break;
+  case 'help': case '--help': case '-h': help(); break;
+  default:
+    if (!cmd) help();
+    else if (cmd.endsWith('.sal')) { args.unshift('run'); run(); }
+    else { console.log(_('❌ أمر غير معروف: ' + cmd, C.red)); help(); }
+}

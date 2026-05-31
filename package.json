@@ -1,0 +1,34 @@
+{
+  "name": "sal-lang",
+  "version": "1.0.0",
+  "description": "Sovereign Application Language - لغة برمجة عربية للويب والذكاء الاصطناعي",
+  "main": "src/index.js",
+  "bin": {
+    "sal": "./bin/sal"
+  },
+  "scripts": {
+    "test": "node test.js",
+    "dev": "node bin/sal dev",
+    "build": "node bin/sal build",
+    "start": "node bin/sal dev"
+  },
+  "keywords": [
+    "sal",
+    "language",
+    "arabic",
+    "web",
+    "ai"
+  ],
+  "author": "Sovereign X",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "chokidar": "^3.5.3",
+    "express": "^4.18.2",
+    "openai": "^4.0.0",
+    "ws": "^8.14.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

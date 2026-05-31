@@ -1,0 +1,11 @@
+{
+  "name": "test-project",
+  "version": "1.0.0",
+  "entry": "src/main.sal",
+  "output": "dist",
+  "port": 3000,
+  "ai": {
+    "model": "gpt-3.5-turbo",
+    "enabled": false
+  }
+}
